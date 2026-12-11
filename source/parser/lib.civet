@@ -1696,6 +1696,14 @@ function unchainOptionalMemberExpression(exp: MemberExpression | CallExpression,
           hasOptional = true
           child.children.shift()
           child.optional = undefined
+      when "NegativeIndex"
+        access := child.children[0] as any
+        if access?.optional
+          hasOptional = true
+          access.children = access.children.flatMap (node: any) =>
+            return [] if node.token is "?" or node.token is "."
+            [if node.token is "?.[" then { ...node, token: "[" } else node]
+          access.optional = false
 
     if hasOptional
       let base
@@ -1888,6 +1896,31 @@ function processStatementExpressions(statements: StatementTuple[]): void
       else
         replaceNode statement, wrapIIFE([["", statement]]), exp
 
+function hasOptionalChainAccess(node: any): boolean
+  return false unless node?
+  if Array.isArray node
+    return node.some hasOptionalChainAccess
+
+  switch node.type
+    when "Optional"
+      return true
+    when "AccessStart"
+      return node.optional
+    when "PropertyAccess"
+      return !!node.dot?.optional
+    when "Index", "Call"
+      return !!node.optional
+    when "NegativeIndex"
+      return !!node.children[0]?.optional
+    when "MemberExpression", "CallExpression"
+      return node.children.some hasOptionalChainAccess
+    when "ParenthesizedExpression"
+      return node.implicit and hasOptionalChainAccess node.expression
+    when "AssignmentExpression"
+      return hasOptionalChainAccess node.expression
+    else
+      return false
+
 function processNegativeIndexAccess(statements: StatementTuple[]): void
   gatherRecursiveAll(statements, (is like { type: "NegativeIndex" }))
     .forEach (exp): void =>
@@ -1898,9 +1931,7 @@ function processNegativeIndexAccess(statements: StatementTuple[]): void
       start++ while start < children# and isWhitespaceOrEmpty children[start]
       index := children.indexOf(exp)
       // `a?.b.-1` must short-circuit the index too, like `a?.b?.-1`
-      optionalChain := children.slice(start, index).some (child: any) =>
-        (child is like { optional: true }) or
-        (child.children?.some((c: any) => (c is like { type: "AccessStart", optional: true })) ?? false)
+      optionalChain := children.slice(start, index).some hasOptionalChainAccess
 
       let ref, subexp
       if index is start+1  // first access
@@ -1931,6 +1962,7 @@ function processNegativeIndexAccess(statements: StatementTuple[]): void
 
       dot := exp.children[0] as AccessStart
       if optionalChain and not dot.optional
+        dot.optional = true
         replaceNodes dot,
           (node: any) => node.token is "[",
           (node: any) => ({ ...node, token: "?.[" })
