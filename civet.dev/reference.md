@@ -3599,6 +3599,10 @@ Attribute values do not need braces if they have no whitespace, are indented, or
   Civet
 </Playground>
 
+Bare JSX elements and fragments used as attribute values compile to JSX
+expressions in braces. For example, `fallback=<Loading />` emits
+`fallback={<Loading />}`.
+
 <Playground>
 <Show
   when=
