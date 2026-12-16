@@ -109,7 +109,7 @@ Running in a particular environment?  Try one of these options:
 | `deno`                | `-rewrite-ts-imports` |
 | `react`               | Use `className` instead of `class` in [JSX class shorthand](reference#class) |
 | `server`              | Code may run on server (currently just for [Solid](reference#solidjs)) |
-| [`solid`](reference#solidjs) | Automatic type casting of JSX |
+| [`solid` / `solid=2`](reference#solidjs) | JSX type inference for Solid 1 or Solid 2 |
 
 ## Local Configuration via Directives
 

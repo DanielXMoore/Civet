@@ -160,7 +160,8 @@ and [jsx spec issues](https://github.com/facebook/jsx/issues)
   `sum=x+1` → `sum={x+1}`, `list=[1, 2, 3]` → `list={[1, 2, 3]}`
 - Attributes can use computed property names:
   `[expr]={value}` → `{...{[expr]: value}}`
-- `"civet solid"` flag adds correct types for JSX elements and fragments.
+- `"civet solid=2"` adds JSX type inference for the Solid 2 web renderer.
+- `"civet solid"` adds JSX type inference for Solid 1.
   Use `"civet solid client"` (default) for client-only code,
   `"civet solid server"` for server-only code (SSR only), or
   `"civet solid client server"` for isomorphic code that runs on

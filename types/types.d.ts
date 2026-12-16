@@ -36,7 +36,8 @@ export type ParseOptions = Partial<{
    */
   operators: string[] | Record<string, string | undefined> | undefined
   react: boolean
-  solid: boolean
+  /** JSX type inference for Solid 1 (true) or Solid 2 (2). */
+  solid: boolean | 2
   client: boolean
   rewriteCivetImports: string
   rewriteTsImports: boolean

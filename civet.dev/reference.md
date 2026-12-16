@@ -3816,15 +3816,27 @@ when indented (`"civet jsxCodeNested"`).
 
 ## [SolidJS](https://www.solidjs.com/)
 
-`link` automatically typed as `HTMLAnchorElement`
+For Solid 2 web apps, use `"civet solid=2"` or set
+`parseOptions: { solid: 2 }` in your Civet configuration. Civet uses
+`@solidjs/web` to infer DOM types for intrinsic tags, so `link` below
+has type `HTMLAnchorElement`.
 
 <Playground>
-"civet solid"
+"civet solid=2"
 link := <a href="https://civet.dev/">Civet
 </Playground>
 
-You can specify whether the code will run on the client (default)
-and/or the server:
+In TypeScript, set `jsx` to `"preserve"` and `jsxImportSource` to
+`"@solidjs/web"`. With Vite, run `@danielx/civet/vite` with
+`ts: "preserve"` before `@solidjs/vite-plugin` so the Solid plugin can
+transform the generated JSX. Wrap JSX-valued props in braces, as in
+`fallback={<Loading />}`.
+
+For Solid 2 files marked `server` or `client server`, Civet leaves JSX
+typing to the renderer.
+
+For Solid 1, use `"civet solid"` or `parseOptions: { solid: true }`.
+Solid 1 supports client (the default), server, and client/server casts:
 
 <Playground>
 "civet solid client server"
