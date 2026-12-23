@@ -224,6 +224,7 @@ import type {
  */
 let filename: string??        // filename currently being parsed
 let initialConfig: ParseOptions??              // input for parser config
+let currentInput: string??                     // source text currently being parsed
 let config: any                                 // current parser config after directives
 let sync: boolean??           // synchronous mode: as much as possible without await
 
@@ -383,15 +384,16 @@ export function getStateKey()
 export function parseProgram(input: string, options?: { filename?: string, parseOptions?: ParseOptions, sync?: boolean })
   filename = options?.filename
   initialConfig = options?.parseOptions
+  currentInput = input
   sync = options?.sync
   root := parse(input, options)
   if sync
-    filename = initialConfig = sync = null
+    filename = initialConfig = currentInput = sync = null
     return root
   else
     return processProgramAsync(root)
     .then =>
-      filename = initialConfig = sync = null
+      filename = initialConfig = currentInput = sync = null
       return root
 
 unicodeEscapePattern := String.raw`\\u\{0*(?:[\dA-Fa-f]{1,5}|10[\dA-Fa-f]{4})\}|\\u[\dA-Fa-f]{4}`
@@ -7753,7 +7755,7 @@ InlineComment
   CoffeeMultiLineComment
 
 RestOfLine
-  ( NonNewlineWhitespace / Comment )* EOL
+  ( NonNewlineWhitespace / __Comment )* EOL
 
 # Matches any whitespace optionally followed by a rest of line comment
 # This will always succeed since each part is optional that's why it
@@ -7776,10 +7778,28 @@ Trimmed_
   _:ws ->
     return trimFirstSpace(ws)
 
+# A comment between tokens. When coffeeDiv is enabled, `//` is division,
+# so it must not be swallowed here (it would hide a binary operator from
+# the expression parser); `#` comments are still recognized. Standalone
+# and trailing `//` comments are handled by other rules.
+__Comment ::CommentNode
+  !CoffeeDivEnabled Comment:c -> c
+  MultiLineComment
+  CoffeeCommentEnabled CoffeeSingleLineComment -> $2
+  # With coffeeDiv, a // comment is still a comment when it starts a line
+  # (only whitespace before it); mid-line it is division.
+  JSSingleLineComment:c ->
+    // currentInput is only set by parseProgram; direct parse() calls
+    // fall back to treating // as a comment, as before this rule.
+    return c unless currentInput
+    lineStart := Math.max(currentInput.lastIndexOf("\n", $loc.pos - 1), currentInput.lastIndexOf("\r", $loc.pos - 1)) + 1
+    return $skip unless currentInput.slice(lineStart, $loc.pos).trim() is ""
+    return c
+
 # Optional whitespace including newlines and comments
 __
   # perf: assertion to skip checking
-  /(?=\s|\/|#)/ ( Whitespace / Comment )* -> $2
+  /(?=\s|\/|#)/ ( Whitespace / __Comment )* -> $2
   ""
 
 Whitespace ::ASTLeaf
